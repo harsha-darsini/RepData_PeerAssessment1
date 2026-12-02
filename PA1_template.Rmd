@@ -1,0 +1,40 @@
+---
+title: "Reproducible Research: Peer Assessment 1"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+activity <- read.csv("activity.csv")
+activity$date <- as.Date(activity$date)
+
+steps_per_day <- aggregate(steps ~ date, data = activity, sum, na.rm = TRUE)
+hist(steps_per_day$steps, main = "Total Steps per Day", xlab = "Steps", col = "lightblue")
+mean(steps_per_day$steps)
+median(steps_per_day$steps)
+
+avg_pattern <- aggregate(steps ~ interval, data = activity, mean, na.rm = TRUE)
+plot(avg_pattern$interval, avg_pattern$steps, type = "l", main = "Average Daily Activity Pattern", xlab = "5-minute Interval", ylab = "Average Steps")
+max_interval <- avg_pattern[which.max(avg_pattern$steps), ]
+max_interval
+
+sum(is.na(activity$steps))
+
+filled_activity <- activity
+for(i in 1:nrow(filled_activity)){
+  if(is.na(filled_activity$steps[i])){
+    filled_activity$steps[i] <- avg_pattern$steps[avg_pattern$interval == filled_activity$interval[i]]
+  }
+}
+sum(is.na(filled_activity$steps))
+
+steps_filled_day <- aggregate(steps ~ date, data = filled_activity, sum)
+hist(steps_filled_day$steps, main = "Total Steps per Day (Imputed)", xlab = "Steps", col = "lightgreen")
+mean(steps_filled_day$steps)
+median(steps_filled_day$steps)
+
+filled_activity$day <- ifelse(weekdays(filled_activity$date) %in% c("Saturday", "Sunday"), "weekend", "weekday")
+filled_activity$day <- as.factor(filled_activity$day)
+avg_week <- aggregate(steps ~ interval + day, data = filled_activity, mean)
+library(lattice)
+xyplot(steps ~ interval | day, data = avg_week, type = "l", layout = c(1, 2), main = "Weekday vs Weekend Activity Pattern", xlab = "Interval", ylab = "Average Steps")
